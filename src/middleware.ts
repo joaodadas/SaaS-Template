@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 const publicRoutes = [
   { path: '/sing-in', whenAuthenticated: 'redirectToHome' },
   { path: '/resgister', whenAuthenticated: 'redirectToHome' },
-  { path: '/', whenAuthenticated: 'redirectToHome' },
   { path: '/pricing', whenAuthenticated: 'next' },
 ] as const;
 
