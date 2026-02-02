@@ -1,9 +1,29 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { db } from '@/db';
+import * as schema from '@/db/schema';
+import { nextCookies } from 'better-auth/next-js';
+import { stripe } from '@better-auth/stripe';
+import Stripe from 'stripe';
+
+const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: '2026-01-28.clover', // Latest API version as of Stripe SDK v20.0.0
+});
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
+    schema,
   }),
+  emailAndPassword: {
+    enabled: true,
+  },
+  plugins: [
+    nextCookies(),
+    stripe({
+      stripeClient,
+      stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET!,
+      createCustomerOnSignUp: true,
+    }),
+  ],
 });
