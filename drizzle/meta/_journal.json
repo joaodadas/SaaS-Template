@@ -15,6 +15,13 @@
       "when": 1770073170254,
       "tag": "0001_perpetual_saracen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1770078270869,
+      "tag": "0002_easy_gambit",
+      "breakpoints": true
     }
   ]
 }
