@@ -5,7 +5,7 @@ import * as schema from '@/db/schema';
 import { nextCookies } from 'better-auth/next-js';
 import { stripe } from '@better-auth/stripe';
 import Stripe from 'stripe';
-import { jwt } from 'better-auth/plugins';
+import { jwt, organization } from 'better-auth/plugins';
 
 const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2026-01-28.clover', // Latest API version as of Stripe SDK v20.0.0
@@ -25,7 +25,21 @@ export const auth = betterAuth({
       stripeClient,
       stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET!,
       createCustomerOnSignUp: true,
+      subscription: {
+        enabled: true,
+        plans: [
+          {
+            name: 'basic',
+            priceId: process.env.STRIPE_PRICE_ID_BASIC!,
+          },
+          {
+            name: 'pro',
+            priceId: process.env.STRIPE_PRICE_ID_PRO!,
+          },
+        ],
+      },
     }),
     jwt(),
+    organization(),
   ],
 });
