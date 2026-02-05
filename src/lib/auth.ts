@@ -6,6 +6,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { stripe } from '@better-auth/stripe';
 import Stripe from 'stripe';
 import { jwt, organization } from 'better-auth/plugins';
+import { and, eq, inArray } from 'drizzle-orm';
 
 const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2026-01-28.clover', // Latest API version as of Stripe SDK v20.0.0
@@ -39,7 +40,29 @@ export const auth = betterAuth({
         ],
       },
     }),
-    jwt(),
+    jwt({
+      jwt: {
+        definePayload: async ({ user }) => {
+          const subscription = await db.query.subscription.findFirst({
+            where: and(
+              eq(schema.subscription.referenceId, user.id),
+              inArray(schema.subscription.status, ['active', 'trialing']),
+            ),
+          });
+          console.log('===== DEBUG =====');
+          console.log('User:', user);
+          console.log('Subscription encontrada:', subscription);
+          console.log('=================');
+          return {
+            id: user.id,
+            email: user.email,
+            stripePlan: subscription?.plan,
+            stripeSubscriptionStatus: subscription?.status,
+            stripeSubscriptionExpirationDate: subscription?.periodEnd,
+          };
+        },
+      },
+    }),
     organization(),
   ],
 });
