@@ -1,23 +1,24 @@
-import { verifyJWT } from '@/lib/verify-jwt';
+import { AuthGuard } from '@/lib/verifySession';
 import { NextResponse } from 'next/server';
 
 export async function GET(request: Request) {
-  const { user, error } = await verifyJWT(request);
+  const guard = new AuthGuard(request);
 
-  if (error || !user) {
-    return NextResponse.json(
-      { error: error || 'Não autorizado' },
-      { status: 401 },
-    );
-  }
+  const auth = await guard.verifySubscription();
+  if (!auth.authorized) return auth.response;
+
+  console.log('===== DEBUG =====');
+  console.log('User:', auth.user?.email);
+  console.log('Stripe Plan:', auth.user?.stripeSubscriptionStatus);
+  console.log('=================');
 
   return NextResponse.json({
     message: 'Você está autenticado',
     user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      stripeCustomerId: user.stripeCustomerId,
+      id: auth.user?.id,
+      name: auth.user?.name,
+      email: auth.user?.email,
+      stripeSubscriptionStatus: auth.user?.stripeSubscriptionStatus,
     },
   });
 }

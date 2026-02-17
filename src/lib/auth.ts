@@ -55,6 +55,7 @@ export const auth = betterAuth({
           console.log('=================');
           return {
             id: user.id,
+            name: user.name,
             email: user.email,
             stripePlan: subscription?.plan,
             stripeSubscriptionStatus: subscription?.status,
