@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const publicRoutes = [
-  { path: '/sing-in', whenAuthenticated: 'redirectToHome' },
+  { path: '/sign-in', whenAuthenticated: 'redirectToHome' },
   { path: '/resgister', whenAuthenticated: 'redirectToHome' },
   { path: '/pricing', whenAuthenticated: 'next' },
 ] as const;
 
-const REDIRECT_WHEN_NOT_AUTHENTICATED = '/sing-in';
+const REDIRECT_WHEN_NOT_AUTHENTICATED = '/sign-in';
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;

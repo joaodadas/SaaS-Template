@@ -43,16 +43,27 @@ export const auth = betterAuth({
     jwt({
       jwt: {
         definePayload: async ({ user }) => {
+          console.log('\n🔷 [JWT definePayload] Gerando JWT para:', user.email);
+          console.log('🔍 [JWT definePayload] Buscando subscription no banco...');
+          
           const subscription = await db.query.subscription.findFirst({
             where: and(
               eq(schema.subscription.referenceId, user.id),
               inArray(schema.subscription.status, ['active', 'trialing']),
             ),
           });
-          console.log('===== DEBUG =====');
-          console.log('User:', user);
-          console.log('Subscription encontrada:', subscription);
-          console.log('=================');
+          
+          if (subscription) {
+            console.log('✅ [JWT definePayload] Subscription encontrada:');
+            console.log('   - Plano:', subscription.plan);
+            console.log('   - Status:', subscription.status);
+            console.log('   - Expira em:', subscription.periodEnd?.toISOString());
+          } else {
+            console.log('⚠️  [JWT definePayload] Nenhuma subscription ativa encontrada');
+          }
+          
+          console.log('🔷 [JWT definePayload] JWT gerado com sucesso\n');
+          
           return {
             id: user.id,
             name: user.name,
