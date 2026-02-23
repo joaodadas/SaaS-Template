@@ -46,8 +46,8 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
     const result = await authClient.signUp.email(signupData);
 
     if (result.error) {
-      toast.error('Erro ao criar conta', {
-        description: result.error.message,
+      toast.error(result.error.message, {
+        // description: result.error.message,
       });
       setLoading(false);
       return;
