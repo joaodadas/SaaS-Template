@@ -20,27 +20,45 @@ import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signupSchema, type SignupFormData } from '@/lib/validations/auth';
+import { useRouter } from 'next/navigation';
 
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
-  //cirar use state de loading
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const data = Object.fromEntries(formData);
-    console.log(data);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+    mode: 'onBlur',
+  });
 
-    const result = await authClient.signUp.email(data);
-    console.log('Resultado do signup:', result);
+  const onSubmit = async (data: SignupFormData) => {
+    setLoading(true);
+    console.log('📝 Dados do formulário (validados):', data);
+
+    // Remove confirmPassword antes de enviar
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { confirmPassword, ...signupData } = data;
+
+    const result = await authClient.signUp.email(signupData);
+
     if (result.error) {
-      // mostror um retorno visial para o ususario os no canto da tela de erro com a mensagem de erro
-      toast.error('Error signing up: ', { description: result.error.message });
-      console.log('Erro do signup:', result.error);
+      toast.error('Erro ao criar conta', {
+        description: result.error.message,
+      });
+      setLoading(false);
       return;
     }
-    console.log('Resultado do signup:', result);
-  }
+
+    toast.success('Conta criada com sucesso!');
+    console.log('✅ Conta criada:', result.data);
+
+    // Redireciona para pricing
+    router.push('/pricing');
+  };
 
   return (
     <Card {...props}>
@@ -51,27 +69,33 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="name">Full Name</FieldLabel>
               <Input
                 id="name"
-                name="name"
                 type="text"
                 placeholder="John Doe"
-                required
+                aria-invalid={!!errors.name}
+                {...register('name')}
               />
+              {errors.name && (
+                <p className="text-sm text-red-500">{errors.name.message}</p>
+              )}
             </Field>
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
               <Input
                 id="email"
-                name="email"
                 type="email"
                 placeholder="m@example.com"
-                required
+                aria-invalid={!!errors.email}
+                {...register('email')}
               />
+              {errors.email && (
+                <p className="text-sm text-red-500">{errors.email.message}</p>
+              )}
               <FieldDescription>
                 We&apos;ll use this to contact you. We will not share your email
                 with anyone else.
@@ -79,29 +103,47 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             </Field>
             <Field>
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <Input id="password" name="password" type="password" required />
+              <Input
+                id="password"
+                type="password"
+                aria-invalid={!!errors.password}
+                {...register('password')}
+              />
+              {errors.password && (
+                <p className="text-sm text-red-500">
+                  {errors.password.message}
+                </p>
+              )}
               <FieldDescription>
-                Must be at least 8 characters long.
+                Deve conter: 8+ caracteres, maiúscula, minúscula, número e
+                especial
               </FieldDescription>
             </Field>
             <Field>
-              <FieldLabel htmlFor="confirm-password">
+              <FieldLabel htmlFor="confirmPassword">
                 Confirm Password
               </FieldLabel>
               <Input
-                id="confirm-password"
-                name="confirm-password"
+                id="confirmPassword"
                 type="password"
-                required
+                aria-invalid={!!errors.confirmPassword}
+                {...register('confirmPassword')}
               />
+              {errors.confirmPassword && (
+                <p className="text-sm text-red-500">
+                  {errors.confirmPassword.message}
+                </p>
+              )}
               <FieldDescription>Please confirm your password.</FieldDescription>
             </Field>
             <FieldGroup>
               <Field>
-                <Button type="submit">Create Account</Button>
-                <Button variant="outline" type="button">
-                  Sign up with Google
+                <Button type="submit" disabled={loading}>
+                  {loading ? 'Criando conta...' : 'Create Account'}
                 </Button>
+                {/* <Button variant="outline" type="button">
+                  Sign up with Google
+                </Button> */}
                 <FieldDescription className="px-6 text-center">
                   Already have an account? <a href="#">Sign in</a>
                 </FieldDescription>
