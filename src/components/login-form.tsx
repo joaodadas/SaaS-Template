@@ -41,24 +41,51 @@ export function LoginForm({
 
   const onSubmit = async (data: SigninFormData) => {
     setLoading(true);
-    console.log('📝 Login com:', data.email);
 
     const result = await authClient.signIn.email({
       email: data.email,
       password: data.password,
     });
-    
+
     if (result.error) {
-      toast.error('Erro ao fazer login', { 
-        description: result.error.message 
+      toast.error('Erro ao fazer login', {
+        description: result.error.message,
       });
       setLoading(false);
       return;
     }
 
+    // Busca o JWT para verificar o status da subscription
+    const jwtResult = await fetch('/api/auth/token', {
+      credentials: 'include',
+    });
+    const jwtData = (await jwtResult.json()) as { token?: string };
+    const token = jwtData?.token;
+
+    let subscriptionStatus: string | undefined;
+
+    if (token) {
+      try {
+        // Decodifica o payload do JWT (sem verificação - apenas para routing)
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        subscriptionStatus = payload?.stripeSubscriptionStatus;
+      } catch {
+        // Se falhar ao decodificar, segue sem subscription
+      }
+    }
+
+    const hasActiveSubscription =
+      subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+
+    if (!hasActiveSubscription) {
+      toast.info('Escolha um plano para continuar', {
+        description: 'Você ainda não possui uma assinatura ativa.',
+      });
+      router.push('/pricing');
+      return;
+    }
+
     toast.success('Login realizado com sucesso!');
-    console.log('✅ Login bem-sucedido:', result.data);
-    
     router.push('/dashboard');
   };
 
@@ -97,14 +124,16 @@ export function LoginForm({
                     Forgot your password?
                   </a>
                 </div>
-                <Input 
-                  id="password" 
+                <Input
+                  id="password"
                   type="password"
                   aria-invalid={!!errors.password}
                   {...register('password')}
                 />
                 {errors.password && (
-                  <p className="text-sm text-red-500">{errors.password.message}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.password.message}
+                  </p>
                 )}
               </Field>
               <Field>
